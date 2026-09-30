@@ -1,0 +1,15 @@
+# Minimal config for testing CLIProxyAPI with Claude
+port: 8317
+
+# Where authentication files are stored
+auth-dir: "~/.cli-proxy-api"
+
+# API keys for client authentication (use any of these in your client)
+api-keys:
+  - "test-key-12345"
+
+# Enable debug logging to see requests/responses
+debug: true
+
+# Disable file logging for simpler console output
+logging-to-file: false

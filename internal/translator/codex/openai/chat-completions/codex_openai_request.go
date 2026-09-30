@@ -65,6 +65,11 @@ func convertOpenAIRequestToResponses(modelName string, inputRawJSON []byte, stre
 		_ = outDoc.Set("reasoning.effort", strings.TrimSpace(v.String()))
 	} else if codex {
 		_ = outDoc.Set("reasoning.effort", "medium")
+		// FORK: the implicit medium effort is billed thinking, so make it
+		// visible. Upstream b3046d29 only requests a summary when the caller
+		// sent reasoning_effort; explicit efforts (incl. "none") still follow
+		// thinking.ExtractSummaryConfig.
+		_ = outDoc.Set("reasoning.summary", "auto")
 	}
 	if codex {
 		if serviceTier := translatorcommon.NormalizeCodexServiceTier(root.Get("service_tier")); serviceTier != "" {
