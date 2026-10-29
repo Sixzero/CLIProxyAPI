@@ -44,7 +44,7 @@ type startupConfig struct {
 }
 
 func standbyConfig() *Config {
-	cfg := &Config{CredentialInFlight: DefaultCredentialInFlightConfig()}
+	cfg := &Config{CredentialInFlight: DefaultCredentialInFlightConfig(), SDKConfig: SDKConfig{DisableImageGeneration: DisableImageGenerationPassthrough}}
 	cfg.NormalizePluginsConfig()
 	cfg.NormalizeClaudeConfig()
 	return cfg
@@ -72,7 +72,7 @@ func validateStartupConfig(data []byte, optional bool) (*startupConfig, error) {
 	cfg.DisableCooling = false
 	cfg.SaveCooldownStatus = false
 	cfg.TransientErrorCooldownSeconds = 0
-	cfg.DisableImageGeneration = DisableImageGenerationOff
+	cfg.DisableImageGeneration = DisableImageGenerationPassthrough
 	cfg.WebsocketAuth = true
 	cfg.Pprof.Enable = false
 	cfg.Pprof.Addr = DefaultPprofAddr
