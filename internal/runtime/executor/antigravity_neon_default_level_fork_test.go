@@ -26,8 +26,8 @@ func TestAntigravityNeonPayloadDefaultThinkingLevel(t *testing.T) {
 	}
 	for _, tt := range []struct{ model, want string }{
 		{"gemini-4-neon-xhigh", "high"},
-		{"gemini-4-neon-xhigh(low)", "low"},
-		{"gemini-4-neon-xhigh(xhigh)", "xhigh"},
+		{"gemini-4-neon-xhigh(low)", "LOW"},
+		{"gemini-4-neon-xhigh(xhigh)", "XHIGH"},
 	} {
 		t.Run(tt.model, func(t *testing.T) {
 			c := newIssue6825Conversation(t)

@@ -95,8 +95,13 @@ func TestIssue7000AntigravityClaudeStructuredOutputUsesPromptAndAutoTools(t *tes
 					if request.Get("systemInstruction.role").String() != "user" {
 						t.Errorf("system instruction role = %q, want user", request.Get("systemInstruction.role").String())
 					}
-					if got := len(request.Get("systemInstruction.parts").Array()); got != 1 {
-						t.Errorf("system instruction parts = %d, want 1", got)
+					// FORK: applyAntigravityIdentityDoc prepends the native Antigravity
+					// identity as parts.0 on agent requests; the schema prompt follows.
+					if got := len(request.Get("systemInstruction.parts").Array()); got != 2 {
+						t.Errorf("system instruction parts = %d, want 2", got)
+					}
+					if got := request.Get("systemInstruction.parts.0.text").String(); got != antigravityIdentity {
+						t.Errorf("system instruction parts.0 = %q, want antigravity identity", got)
 					}
 					var systemText strings.Builder
 					for _, part := range request.Get("systemInstruction.parts").Array() {
