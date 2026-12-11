@@ -35,12 +35,9 @@ const (
 var antigravityHubPlatform = "os_type=" + runtime.GOOS + "; arch=" + runtime.GOARCH
 
 // antigravityHubManifestURL returns the agy CLI auto-updater manifest URL for
-// the current platform.
+// the host platform (published for {linux,darwin,windows}_{amd64,arm64}).
 func antigravityHubManifestURL() string {
-	if runtime.GOARCH == "arm64" {
-		return "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/darwin_arm64.json"
-	}
-	return "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json"
+	return "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/" + runtime.GOOS + "_" + runtime.GOARCH + ".json"
 }
 
 var (
@@ -396,7 +393,8 @@ func fetchAntigravityHubLatestManifestVersion(ctx context.Context, client *http.
 	if errReq != nil {
 		return "", fmt.Errorf("build antigravity Hub updater manifest request: %w", errReq)
 	}
-	httpReq.Header.Set("User-Agent", "electron-builder")
+	// FORK: the agy CLI updater identifies as the CLI, not electron-builder (Hub).
+	httpReq.Header.Set("User-Agent", AntigravityUserAgent())
 	httpReq.Header.Set("Cache-Control", "no-cache")
 
 	resp, errDo := client.Do(httpReq)

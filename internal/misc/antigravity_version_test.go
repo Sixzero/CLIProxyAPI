@@ -158,30 +158,30 @@ func TestAntigravityOnboardUserUserAgentUsesLongUA(t *testing.T) {
 func TestFetchAntigravityLatestVersionUsesHubManifest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/hub/latest-arm64-mac.yml":
-			if got := r.Header.Get("User-Agent"); got != "electron-builder" {
-				t.Errorf("hub manifest User-Agent = %q, want %q", got, "electron-builder")
+		case "/manifests/linux_amd64.json":
+			if got, want := r.Header.Get("User-Agent"), AntigravityUserAgent(); got != want {
+				t.Errorf("manifest User-Agent = %q, want %q", got, want)
 			}
 			if got := r.Header.Get("Cache-Control"); got != "no-cache" {
 				t.Errorf("hub manifest Cache-Control = %q, want %q", got, "no-cache")
 			}
-			w.Header().Set("Content-Type", "application/yaml")
-			_, _ = w.Write([]byte("version: 2.2.1\npath: Antigravity-arm64-mac.zip\n"))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"version":"1.5.30","url":"https://example.invalid/cli_linux_x64.tar.gz"}`))
 		default:
 			http.NotFound(w, r)
 		}
 	}))
 	defer server.Close()
 
-	restore := overrideAntigravityVersionURLsForTest(t, server.URL+"/hub/latest-arm64-mac.yml")
+	restore := overrideAntigravityVersionURLsForTest(t, server.URL+"/manifests/linux_amd64.json")
 	defer restore()
 
 	version, errFetch := fetchAntigravityLatestVersion(context.Background())
 	if errFetch != nil {
 		t.Fatalf("fetchAntigravityLatestVersion() error = %v", errFetch)
 	}
-	if version != "2.2.1" {
-		t.Fatalf("fetchAntigravityLatestVersion() = %q, want %q", version, "2.2.1")
+	if version != "1.5.30" {
+		t.Fatalf("fetchAntigravityLatestVersion() = %q, want %q", version, "1.5.30")
 	}
 }
 

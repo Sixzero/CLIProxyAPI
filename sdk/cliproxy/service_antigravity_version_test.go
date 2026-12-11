@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -23,10 +24,12 @@ func TestServiceStartModelCatalogUpdatersStartsAntigravityVersionUpdaterWithProx
 	restoreCache := misc.SetAntigravityVersionCacheForTest("", time.Time{})
 	defer restoreCache()
 
-	var published atomic.Value
+	var published, seenUA atomic.Value
 	published.Store("1.5.15")
+	seenUA.Store("")
 	manifestServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
+		seenUA.Store(r.Header.Get("User-Agent"))
 		version, _ := published.Load().(string)
 		// FORK: agy CLI updater manifest shape (JSON).
 		_, _ = w.Write([]byte(`{"version":"` + version + `","url":"https://example.invalid/cli_linux_x64.tar.gz"}`))
@@ -110,6 +113,10 @@ func TestServiceStartModelCatalogUpdatersStartsAntigravityVersionUpdaterWithProx
 
 	if manifestProxied.Load() {
 		t.Fatal("expected initial direct startup to bypass proxy server")
+	}
+	// FORK: the updater identifies as the agy CLI with a verified version/CL pair.
+	if ua, _ := seenUA.Load().(string); !strings.HasPrefix(ua, "antigravity/cli/1.5.29 (") || !strings.Contains(ua, "; cl=1041714785;") {
+		t.Fatalf("manifest User-Agent = %q, want agy CLI 1.5.29 / cl=1041714785", ua)
 	}
 	// Stale manifests below 1.5.29 must clamp to the 1.5.29 minimum floor.
 	if got := misc.AntigravityLatestVersion(); got != "1.5.29" {
