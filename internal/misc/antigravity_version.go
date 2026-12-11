@@ -25,7 +25,7 @@ const (
 	// newer models for clients below 2.23.0, so this floor must stay at or above
 	// that version.
 	// Fork: mimic the native Antigravity CLI (agy), not the Hub IDE.
-	antigravityFallbackVersion = "1.5.15"
+	antigravityFallbackVersion = "1.5.29"
 	antigravityVersionCacheTTL = 6 * time.Hour
 	antigravityFetchTimeout    = 10 * time.Second
 )
@@ -56,6 +56,8 @@ var antigravityHubChangelists = map[string]string{
 	"1.5.14": "1023160026",
 	"1.5.15": "1027820220",
 	"1.5.16": "1027820220",
+	// 1.5.29: build changelist embedded in the public linux-x64 binary (cl=%d).
+	"1.5.29": "1041714785",
 }
 
 type antigravityHubUpdaterManifest struct {
@@ -181,9 +183,9 @@ func refreshAntigravityVersion(ctx context.Context) {
 	notifyAntigravityVersionRefreshed()
 }
 
-// clampAntigravityVersionFloor enforces antigravityFallbackVersion (agy CLI 1.5.15) as
+// clampAntigravityVersionFloor enforces antigravityFallbackVersion (agy CLI 1.5.29) as
 // the minimum Hub version floor so stale remote manifests or older cached
-// versions never downgrade below 1.5.15 / CL 1027820220 while newer releases
+// versions never downgrade below 1.5.29 / CL 1041714785 while newer releases
 // continue to upgrade normally.
 func clampAntigravityVersionFloor(version string) string {
 	parsed, ok := parseAntigravitySemVersion(version)

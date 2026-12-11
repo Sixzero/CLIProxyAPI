@@ -135,7 +135,7 @@ func assertLoadCodeAssistHeaders(t *testing.T, req *http.Request) {
 		t.Fatalf("X-Goog-Api-Client = %q, want empty", got)
 	}
 	userAgent := req.Header.Get("User-Agent")
-	if !strings.HasPrefix(userAgent, "antigravity/hub/") {
+	if !strings.HasPrefix(userAgent, "antigravity/cli/") {
 		t.Fatalf("User-Agent = %q", userAgent)
 	}
 	if strings.Contains(userAgent, "google-api-nodejs-client/") {
@@ -155,7 +155,7 @@ func assertOnboardUserHeaders(t *testing.T, req *http.Request) {
 		t.Fatalf("X-Goog-Api-Client = %q, want empty", got)
 	}
 	userAgent := req.Header.Get("User-Agent")
-	if !strings.HasPrefix(userAgent, "antigravity/hub/") {
+	if !strings.HasPrefix(userAgent, "antigravity/cli/") {
 		t.Fatalf("User-Agent = %q", userAgent)
 	}
 	if strings.Contains(userAgent, "google-api-nodejs-client/") {
@@ -1417,7 +1417,7 @@ func TestClaimAICodeBankedQuotaReset(t *testing.T) {
 			if got := req.Header.Get("Content-Type"); got != "application/json" {
 				t.Fatalf("Content-Type = %q", got)
 			}
-			if got := req.Header.Get("User-Agent"); !strings.HasPrefix(got, "antigravity/hub/") {
+			if got := req.Header.Get("User-Agent"); !strings.HasPrefix(got, "antigravity/cli/") {
 				t.Fatalf("User-Agent = %q", got)
 			}
 			if got := req.Header.Get("X-Goog-Api-Client"); !strings.HasPrefix(got, "gl-go/") {
@@ -1829,7 +1829,7 @@ func TestOnboardUserSinglePostAndLROGetPolling(t *testing.T) {
 				if got := req.Header.Get("X-Goog-Api-Client"); got != "" {
 					t.Fatalf("GET X-Goog-Api-Client = %q, want omitted", got)
 				}
-				if got := req.Header.Get("User-Agent"); !strings.HasPrefix(got, "antigravity/hub/") || strings.Contains(got, "google-api-nodejs-client/") {
+				if got := req.Header.Get("User-Agent"); !strings.HasPrefix(got, "antigravity/cli/") || strings.Contains(got, "google-api-nodejs-client/") {
 					t.Fatalf("GET User-Agent = %q, want pure-Go Hub UA", got)
 				}
 				if n < 2 {

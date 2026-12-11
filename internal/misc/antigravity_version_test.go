@@ -67,10 +67,9 @@ func TestAntigravityUserAgentUsesHubFamily(t *testing.T) {
 		version string
 		want    string
 	}{
-		{"1.5.14", "antigravity/cli/1.5.15 (aidev_client; " + antigravityHubPlatform + "; cl=1027820220; auth_method=consumer)"}, // floored to fallback 1.5.15
-		{"1.5.15", "antigravity/cli/1.5.15 (aidev_client; " + antigravityHubPlatform + "; cl=1027820220; auth_method=consumer)"},
-		{"1.5.16", "antigravity/cli/1.5.16 (aidev_client; " + antigravityHubPlatform + "; cl=1027820220; auth_method=consumer)"},
-		{"1.5.17", "antigravity/cli/1.5.16 (aidev_client; " + antigravityHubPlatform + "; cl=1027820220; auth_method=consumer)"},
+		{"1.5.15", "antigravity/cli/1.5.29 (aidev_client; " + antigravityHubPlatform + "; cl=1041714785; auth_method=consumer)"}, // floored to fallback 1.5.29
+		{"1.5.29", "antigravity/cli/1.5.29 (aidev_client; " + antigravityHubPlatform + "; cl=1041714785; auth_method=consumer)"},
+		{"1.5.30", "antigravity/cli/1.5.29 (aidev_client; " + antigravityHubPlatform + "; cl=1041714785; auth_method=consumer)"}, // unmapped: newest verified pair
 	} {
 		t.Run(tc.version, func(t *testing.T) {
 			restore := overrideAntigravityVersionCacheForTest(t, tc.version, time.Now().Add(time.Hour))
@@ -96,8 +95,8 @@ func TestAntigravityUserAgentPinsUnmappedVersionUsingNumericSemverOrder(t *testi
 }
 
 func TestAntigravityFallbackVersionHasMatchingChangelist(t *testing.T) {
-	if antigravityFallbackVersion != "1.5.15" {
-		t.Fatalf("antigravityFallbackVersion = %q, want %q", antigravityFallbackVersion, "1.5.15")
+	if antigravityFallbackVersion != "1.5.29" {
+		t.Fatalf("antigravityFallbackVersion = %q, want %q", antigravityFallbackVersion, "1.5.29")
 	}
 	if antigravityHubChangelists[antigravityFallbackVersion] == "" {
 		t.Fatal("fallback version must be updated together with its verified changelist")
@@ -123,21 +122,21 @@ func TestAntigravityVersionFromUserAgentParsesLegacyFamily(t *testing.T) {
 }
 
 func TestAntigravityVersionFromUserAgentFallbackMatchesPinnedHubVersion(t *testing.T) {
-	restore := overrideAntigravityVersionCacheForTest(t, "2.35.0", time.Now().Add(time.Hour))
+	restore := overrideAntigravityVersionCacheForTest(t, "1.5.30", time.Now().Add(time.Hour))
 	defer restore()
 
 	for _, ua := range []string{"", "custom-client/1.0", "antigravity/cli/ "} {
-		if got := AntigravityVersionFromUserAgent(ua); got != "1.5.16" {
-			t.Fatalf("AntigravityVersionFromUserAgent(%q) = %q, want %q", ua, got, "1.5.16")
+		if got := AntigravityVersionFromUserAgent(ua); got != "1.5.29" {
+			t.Fatalf("AntigravityVersionFromUserAgent(%q) = %q, want %q", ua, got, "1.5.29")
 		}
 	}
 }
 
 func TestAntigravityLoadCodeAssistUserAgentUsesShortUA(t *testing.T) {
-	restore := overrideAntigravityVersionCacheForTest(t, "1.5.16", time.Now().Add(time.Hour))
+	restore := overrideAntigravityVersionCacheForTest(t, "1.5.29", time.Now().Add(time.Hour))
 	defer restore()
 
-	want := "antigravity/cli/1.5.16 (aidev_client; " + antigravityHubPlatform + "; cl=1027820220; auth_method=consumer)"
+	want := "antigravity/cli/1.5.29 (aidev_client; " + antigravityHubPlatform + "; cl=1041714785; auth_method=consumer)"
 	if got := AntigravityLoadCodeAssistUserAgent(""); got != want {
 		t.Fatalf("AntigravityLoadCodeAssistUserAgent() = %q, want %q", got, want)
 	}
@@ -147,10 +146,10 @@ func TestAntigravityLoadCodeAssistUserAgentUsesShortUA(t *testing.T) {
 }
 
 func TestAntigravityOnboardUserUserAgentUsesLongUA(t *testing.T) {
-	restore := overrideAntigravityVersionCacheForTest(t, "1.5.16", time.Now().Add(time.Hour))
+	restore := overrideAntigravityVersionCacheForTest(t, "1.5.29", time.Now().Add(time.Hour))
 	defer restore()
 
-	want := "antigravity/cli/1.5.16 (aidev_client; " + antigravityHubPlatform + "; cl=1027820220; auth_method=consumer)"
+	want := "antigravity/cli/1.5.29 (aidev_client; " + antigravityHubPlatform + "; cl=1041714785; auth_method=consumer)"
 	if got := AntigravityOnboardUserUserAgent(""); got != want {
 		t.Fatalf("AntigravityOnboardUserUserAgent() = %q, want %q", got, want)
 	}

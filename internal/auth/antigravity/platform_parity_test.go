@@ -9,7 +9,8 @@ import (
 )
 
 func TestConfiguredHubPlatform(t *testing.T) {
-	for _, tc := range []struct{ platform, os, arch string }{{"", "darwin", "arm64"}, {"windows/amd64", "windows", "amd64"}, {"host", runtime.GOOS, runtime.GOARCH}} {
+	// FORK: the default (unset) platform is the host os/arch, like the native agy CLI.
+	for _, tc := range []struct{ platform, os, arch string }{{"", runtime.GOOS, runtime.GOARCH}, {"windows/amd64", "windows", "amd64"}, {"host", runtime.GOOS, runtime.GOARCH}} {
 		cfg := &config.Config{}
 		cfg.Antigravity.UserAgentPlatform = tc.platform
 		svc := NewAntigravityAuth(cfg, &http.Client{})
