@@ -3,6 +3,53 @@
 Local patches on top of `upstream/main` (router-for-me/CLIProxyAPI), plus
 runtime/deployment state worth remembering.
 
+## Rebase onto upstream v8.1.20 (2026-12-11, 8aaf875c)
+
+Backup of the pre-rebase main: branch `backup/pre-rebase-2026-12-11` (506c0036a).
+
+### Policy: `antigravity/cli/` UA everywhere
+Onboarding (loadCodeAssist/onboardUser/claimBankedQuotaReset), inference and the
+version updater all present as the native agy CLI:
+`antigravity/cli/<ver> (aidev_client; os_type=<host>; arch=<host>; cl=<CL>; auth_method=consumer)`.
+- Version updater reads the agy CLI manifest
+  (`antigravity-cli-auto-updater-…/manifests/{linux_amd64,darwin_arm64}.json`, JSON).
+- Fallback/floor **1.5.29 / CL 1041714785**. The CL is the build changelist embedded
+  in the public 1.5.29 linux-x64 binary (it formats `cl=%d`); inferred, not
+  captured from live traffic. Unmapped newer versions resolve to the newest
+  verified pair, so version and CL never mismatch. On a new release: add
+  `version: CL` to `antigravityHubChangelists` (`strings bin | grep 'changelist '`).
+- Default platform = host (upstream: darwin/arm64); `antigravity.user-agent-platform`
+  still overrides. An explicitly configured antigravity UA passes through verbatim.
+
+### Re-ported on top of upstream
+- agy CLI UA/version (`internal/misc/antigravity_version.go`, `antigravity_system_prompt.txt`).
+- `applyAntigravityIdentityDoc` prepends `antigravityIdentity` as
+  `systemInstruction.parts[0]` on agent requests (idempotent; skips
+  web_search/image_gen and continuation legs).
+- Carried unchanged: MCP tool-alias disable, `DisableImageGeneration` passthrough
+  default, codex `reasoning.summary=auto`.
+
+### Retired
+- Hub UA version bumps / os-arch hardcode (superseded by the policy above).
+- Rebuild guard and add-then-revert Claude built-in pairs.
+- **`keepEmbeddedOnlyModels`**: the embedded catalog equals upstream's (neon,
+  gpt-6.2 ship upstream), so its only effect was undoing deliberate upstream
+  removals (empty/omitted section = no presets). Re-add only if the fork again
+  embeds a model ahead of upstream, and then gate it to fork-added IDs.
+
+### Upstream tests adapted to fork behavior
+hub→cli prefix in `internal/auth/antigravity/auth_test.go`,
+`sdk/auth/antigravity_{headless,aicode_probes}_test.go`; host default in
+`platform_parity_test.go`; CLI manifest/versions in
+`sdk/cliproxy/service_antigravity_version_test.go`; identity at parts[0] in
+`antigravity_issue7000{,_boundary}_test.go`; uppercase suffix levels in
+`antigravity_neon_default_level_fork_test.go`.
+
+Known upstream flake: `TestResponsesWebsocketIdleUpstreamEOFIsSilent` (package
+untouched by the fork) can fail under full parallel load; passes in isolation.
+
+> Does **not** lift the Google TOS bans; only aligns identity/UA with agy.
+
 ## Retired patches (2026-11-19 rebase onto upstream v8.0.78, db7f177d)
 
 - **Codex client catalog gpt-6.2 gap-fill** (`fetchCodexClientCatalog`) — the
