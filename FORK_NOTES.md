@@ -11,8 +11,10 @@ Backup of the pre-rebase main: branch `backup/pre-rebase-2026-12-11` (506c0036a)
 Onboarding (loadCodeAssist/onboardUser/claimBankedQuotaReset), inference and the
 version updater all present as the native agy CLI:
 `antigravity/cli/<ver> (aidev_client; os_type=<host>; arch=<host>; cl=<CL>; auth_method=consumer)`.
-- Version updater reads the agy CLI manifest
-  (`antigravity-cli-auto-updater-…/manifests/{linux_amd64,darwin_arm64}.json`, JSON).
+- Version updater reads the host's agy CLI manifest
+  (`antigravity-cli-auto-updater-…/manifests/<GOOS>_<GOARCH>.json`, JSON) and sends
+  the CLI UA (was `electron-builder`, the Hub updater's). The real agy updater's UA
+  is unverified; the CLI UA is the closest known match.
 - Fallback/floor **1.5.29 / CL 1041714785**. The CL is the build changelist embedded
   in the public 1.5.29 linux-x64 binary (it formats `cl=%d`); inferred, not
   captured from live traffic. Unmapped newer versions resolve to the newest
