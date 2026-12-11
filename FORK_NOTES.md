@@ -273,6 +273,15 @@ client 0.169.0 lists them; client 0.159.0 hid them — bump `fetch_codex_models`
 `defaultClientVersion` when a new model is missing from the fetch). No `-pro`
 siblings natively.
 
+**TEMPORARY catalog override (2026-12-11, gpt-6.3-astra).** Upstream
+router-for-me/models lacks gpt-6.3-astra (Codex lists it at client 0.177.1) and
+`keepEmbeddedOnlyModels` is retired, so both hosts run config-only
+`models.catalog: <host>/cliproxyapi/models_catalog_override.json` = upstream
+models.json + gpt-6.3-astra cloned from gpt-6.2-astra in codex-plus/pro/team.
+The file is static: upstream catalog changes stop arriving until it is removed.
+Remove the `models:` block from config.yaml on BOTH hosts (local + `ssh todoforai`)
+and restart once upstream lists gpt-6.3-astra.
+
 ### Claude Code version we impersonate (config, not a patch)
 
 Full new-model checklist (UA bump → export → packages aliases → deploy):
