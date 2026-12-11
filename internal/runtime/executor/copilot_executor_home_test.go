@@ -48,13 +48,6 @@ func (d copilotHomeDispatcher) RPopAuth(context.Context, string, string, http.He
 }
 
 func TestCopilotHomeExecutionWithoutLocalModel(t *testing.T) {
-	// FORK: keepEmbeddedOnlyModels (model_updater.go) re-adds, per section, any
-	// embedded model a catalog refresh drops, so a model shipped in the embedded
-	// models.json can never be absent from the local Copilot catalog. This upstream
-	// test deletes an embedded model to force the Home-dispatch path, a premise the
-	// fork deliberately breaks. The keep-embedded behavior has its own coverage in
-	// model_updater_keep_embedded_test.go.
-	t.Skip("fork keepEmbeddedOnlyModels makes embedded models un-removable; premise invalid")
 	const model = "gpt-5.3-codex"
 	modelDir, err := filepath.Abs("../../registry/models")
 	if err != nil {
