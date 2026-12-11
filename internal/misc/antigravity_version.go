@@ -3,7 +3,6 @@ package misc
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -24,24 +23,14 @@ const (
 	// manifest has not been fetched yet or cannot be reached. Cloud Code rejects
 	// newer models for clients below 2.23.0, so this floor must stay at or above
 	// that version.
-	// Fork: mimic the native Antigravity CLI (agy), not the Hub IDE.
-	antigravityFallbackVersion = "1.5.29"
+	antigravityFallbackVersion = "2.37.0"
+	antigravityHubPlatform     = "os_type=darwin; arch=arm64"
 	antigravityVersionCacheTTL = 6 * time.Hour
 	antigravityFetchTimeout    = 10 * time.Second
 )
 
-// Fork: report the real host os_type/arch (as agy language_server stamps it)
-// rather than claiming darwin/arm64 from a Linux server.
-var antigravityHubPlatform = "os_type=" + runtime.GOOS + "; arch=" + runtime.GOARCH
-
-// antigravityHubManifestURL returns the agy CLI auto-updater manifest URL for
-// the host platform (published for {linux,darwin,windows}_{amd64,arm64}).
-func antigravityHubManifestURL() string {
-	return "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/" + runtime.GOOS + "_" + runtime.GOARCH + ".json"
-}
-
 var (
-	antigravityHubLatestManifestURL = antigravityHubManifestURL()
+	antigravityHubLatestManifestURL = "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-arm64-mac.yml"
 )
 
 // Changelists belong to specific Hub releases, not to the latest manifest in
@@ -50,11 +39,18 @@ var (
 // releases fall back to the highest mapped (version, cl) pair so User-Agent
 // never omits cl= or pairs a newer version with an older build's CL.
 var antigravityHubChangelists = map[string]string{
-	"1.5.14": "1023160026",
-	"1.5.15": "1027820220",
-	"1.5.16": "1027820220",
-	// 1.5.29: build changelist embedded in the public linux-x64 binary (cl=%d).
-	"1.5.29": "1041714785",
+	"2.23.0": "998057262",
+	"2.24.0": "1000335682",
+	"2.29.0": "1013060670",
+	"2.32.1": "1021296516",
+	"2.32.2": "1022991777",
+	"2.33.0": "1023160026",
+	"2.34.0": "1026637980",
+	"2.35.0": "1028447422",
+	"2.35.1": "1029194470",
+	"2.35.2": "1029311855",
+	"2.36.0": "1031268331",
+	"2.37.0": "1033035865",
 }
 
 type antigravityHubUpdaterManifest struct {
@@ -180,9 +176,9 @@ func refreshAntigravityVersion(ctx context.Context) {
 	notifyAntigravityVersionRefreshed()
 }
 
-// clampAntigravityVersionFloor enforces antigravityFallbackVersion (agy CLI 1.5.29) as
+// clampAntigravityVersionFloor enforces antigravityFallbackVersion (2.37.0) as
 // the minimum Hub version floor so stale remote manifests or older cached
-// versions never downgrade below 1.5.29 / CL 1041714785 while newer releases
+// versions never downgrade below 2.37.0 / CL 1033035865 while newer releases
 // continue to upgrade normally.
 func clampAntigravityVersionFloor(version string) string {
 	parsed, ok := parseAntigravitySemVersion(version)
@@ -264,8 +260,7 @@ func AntigravityUserAgentForPlatform(platform string) string {
 	if changelist != "" {
 		metadata += "; cl=" + changelist
 	}
-	metadata += "; auth_method=consumer"
-	return fmt.Sprintf("antigravity/cli/%s (%s)", version, metadata)
+	return fmt.Sprintf("antigravity/hub/%s (%s)", version, metadata)
 }
 
 func isAntigravityFamilyUserAgent(lower string) bool {
@@ -312,8 +307,8 @@ func AntigravityOnboardUserUserAgent(userAgent string) string {
 func AntigravityVersionFromUserAgent(userAgent string) string {
 	base := antigravityBaseUserAgent(userAgent)
 	lower := strings.ToLower(base)
-	if strings.HasPrefix(lower, "antigravity/cli/") {
-		rest := base[len("antigravity/cli/"):]
+	if strings.HasPrefix(lower, "antigravity/hub/") {
+		rest := base[len("antigravity/hub/"):]
 		if idx := strings.IndexAny(rest, " 	"); idx >= 0 {
 			rest = rest[:idx]
 		}
@@ -393,8 +388,7 @@ func fetchAntigravityHubLatestManifestVersion(ctx context.Context, client *http.
 	if errReq != nil {
 		return "", fmt.Errorf("build antigravity Hub updater manifest request: %w", errReq)
 	}
-	// FORK: the agy CLI updater identifies as the CLI, not electron-builder (Hub).
-	httpReq.Header.Set("User-Agent", AntigravityUserAgent())
+	httpReq.Header.Set("User-Agent", "electron-builder")
 	httpReq.Header.Set("Cache-Control", "no-cache")
 
 	resp, errDo := client.Do(httpReq)
@@ -541,11 +535,3 @@ func SetAntigravityVersionTriggerForTest(ch <-chan struct{}) func() {
 		antigravityVersionMu.Unlock()
 	}
 }
-
-// AntigravitySystemPrompt holds the full native Antigravity CLI system
-// instruction captured from agy (identity + artifacts + guidelines + etc).
-// Only the <identity> block is used as the leading systemInstruction part;
-// the rest is kept here for reference / future use.
-//
-//go:embed antigravity_system_prompt.txt
-var AntigravitySystemPrompt string

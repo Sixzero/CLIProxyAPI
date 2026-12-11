@@ -3,6 +3,16 @@
 Local patches on top of `upstream/main` (router-for-me/CLIProxyAPI), plus
 runtime/deployment state worth remembering.
 
+## Antigravity back to upstream (2026-12-11 evening)
+
+All fork Antigravity cloaking patches reverted to upstream v8.1.20: Hub UA
+(`antigravity/hub/<ver>`, darwin/arm64), Hub manifest updater (`electron-builder`),
+no identity line in systemInstruction (upstream dropped it 2026-03, `9229708b6`).
+Why: both Gemini accounts got TOS_VIOLATION the same day (09:00, 10:19, before the
+agy-CLI deploy at 11:26); our CLI UA/CL/host mix was unverified, so we stop
+inventing a fingerprint and ride upstream's. The agy-CLI sections below are history.
+Kept: gemini-4-neon thinkingLevel=high payload default (config + fork test).
+
 ## Rebase onto upstream v8.1.20 (2026-12-11, 8aaf875c)
 
 Backup of the pre-rebase main: branch `backup/pre-rebase-2026-12-11` (506c0036a).

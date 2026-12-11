@@ -23,7 +23,6 @@ import (
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
 	antigravitygemini "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/antigravity/gemini"
-	translatorcommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
 	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
@@ -771,11 +770,6 @@ func (e *AntigravityExecutor) buildRequestForModelDocRouted(
 		promptStructuredOutput = helps.PrepareAntigravityClaudeStructuredOutputDoc(modelName, doc)
 	}
 	antigravitygemini.NormalizeAntigravityRequestDoc(doc)
-	// FORK: prepend the native Antigravity identity on agent requests (mirrors
-	// claudeCodeCLIIdentity). Skip continuation legs, which omit systemInstruction.
-	if !isContinuationReq {
-		applyAntigravityIdentityDoc(doc)
-	}
 
 	lowerModel := strings.ToLower(modelName)
 	useAntigravitySchema, isClaudeModel := antigravitySchemaSanitizationFlags(modelName)
@@ -2288,36 +2282,6 @@ func rotateAntigravityNonAgentFailoverRequestIdentityDoc(doc *ojson.Doc, rotated
 		}
 		_ = doc.Set("request.labels.request_id", rotatedReqID)
 	}
-}
-
-// antigravityIdentity is the first system line of the native Antigravity
-// client, mirroring claudeCodeCLIIdentity on the Claude path.
-const antigravityIdentity = "<identity>\nYou are Antigravity, a powerful agentic AI assistant designed by the Google Deepmind team.\nYou are working with a USER to solve their task.\nThe USER will send you requests, which you must always prioritize addressing. User requests are enclosed within <USER_REQUEST> tags.\n</identity>"
-
-// applyAntigravityIdentityDoc prepends antigravityIdentity as the first
-// systemInstruction part of agent requests (idempotent).
-func applyAntigravityIdentityDoc(doc *ojson.Doc) {
-	if doc == nil || doc.Get("requestType").String() != "agent" {
-		return
-	}
-	systemPath := "request.systemInstruction"
-	if !doc.Get(systemPath).Exists() && doc.Get("request.system_instruction").Exists() {
-		systemPath = "request.system_instruction"
-	}
-	parts := [][]byte{[]byte(`{"text":""}`)}
-	parts[0], _ = ojson.SetBytes(parts[0], "text", antigravityIdentity)
-	for _, part := range doc.Get(systemPath + ".parts").Array() {
-		if strings.HasPrefix(strings.TrimSpace(part.Get("text").String()), antigravityIdentity) {
-			return
-		}
-		parts = append(parts, []byte(part.Raw))
-	}
-	_ = doc.Set(systemPath+".role", "user")
-	_ = doc.SetRawBytes(systemPath+".parts", translatorcommon.JoinRawArray(parts))
-}
-
-func generateRequestID() string {
-	return "agent-" + uuid.NewString()
 }
 
 func generateImageGenRequestID() string {
