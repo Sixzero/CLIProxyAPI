@@ -2448,6 +2448,7 @@ func TestSynthesizedMissingCallIDMatchesWithinSameBatchOnly(t *testing.T) {
 		}
 	})
 }
+
 // FORK: implicit medium effort must come with a visible summary; an explicit
 // effort leaves summary to thinking.ExtractSummaryConfig (upstream behavior).
 func TestReasoningSummaryDefaultsOnlyWithoutEffort(t *testing.T) {
