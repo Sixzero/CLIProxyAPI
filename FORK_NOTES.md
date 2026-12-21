@@ -278,11 +278,11 @@ router-for-me/models lacks gpt-6.3-astra (Codex lists it at client 0.177.1) and
 `keepEmbeddedOnlyModels` is retired, so both hosts run config-only
 `models.catalog: <host>/cliproxyapi/models_catalog_override.json` = upstream
 models.json + gpt-6.3-astra cloned from gpt-6.2-astra in codex-plus/pro/team.
-On 2026-12-21 both overrides also gained `claude-opus-5-6` (verified via the
+On 2026-12-21 both overrides also gained `claude-opus-5-6` and `claude-sonnet-5-6` (verified via the
 Anthropic catalog and a live production request). The file is static: upstream
 catalog changes stop arriving until it is removed.
 Remove the `models:` block from config.yaml on BOTH hosts (local + `ssh todoforai`)
-once upstream lists **both** gpt-6.3-astra and claude-opus-5-6. Hot reload
+once upstream lists gpt-6.3-astra, claude-opus-5-6 and claude-sonnet-5-6. Hot reload
 with `POST /v8/management/models/refresh` and verify `/v1/models`.
 
 ### Claude Code version we impersonate (config, not a patch)
