@@ -17,6 +17,8 @@ import (
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
 )
 
+const todoID = "0391c3d8-eef4-4abe-befe-7a5dd67d0ac6"
+
 const denied = `{"error":{"type":"permission_error","details":{"error_code":"oauth_not_allowed_for_organization"},"message":"PRIVATE"}}`
 
 func setup(t *testing.T) (*Recorder, *age.X25519Identity) {
@@ -45,18 +47,18 @@ func files(t *testing.T, r *Recorder, n int) []string {
 
 func TestIncidentWindowAndPrivacy(t *testing.T) {
 	r, id := setup(t)
-	h := http.Header{"Authorization": {"PRIVATE"}, "X-Claude-Code-Session-Id": {"PRIVATE"}}
+	h := http.Header{"Authorization": {"PRIVATE"}, "X-Claude-Code-Session-Id": {todoID}}
 	body := []byte(`{"system":"PRIVATE","metadata":{"user_id":"PRIVATE"},"tools":[{"name":"PRIVATE"}],"stream":true,"model":"claude-opus-PRIVATE","messages":[{"content":"PRIVATE"},{"content":[{"type":"tool_use","input":{"cmd":"PRIVATE"}},{"type":"image","data":"PRIVATE"},{"type":"PRIVATE"}]}]}`)
 	var a *Attempt
 	for i := 1; i <= 13; i++ {
 		ctx := logging.WithRequestID(t.Context(), fmt.Sprintf("%08x", i))
-		a = r.Begin(ctx, "PRIVATE", h, body, false)
+		a = r.Begin(ctx, "acct", h, body, false)
 		if i != 13 {
 			a.Response(200)
 		}
 	}
 	r.Begin(t.Context(), "other", nil, nil, true).Response(200)
-	if len(r.history) != 2 || len(r.history[fingerprint("PRIVATE")]) != 10 {
+	if len(r.history) != 2 || len(r.history["acct"]) != 10 {
 		t.Fatal("wrong window size")
 	}
 	mem, err := json.Marshal(r.history)
@@ -64,7 +66,7 @@ func TestIncidentWindowAndPrivacy(t *testing.T) {
 		t.Fatal("unsafe history", err)
 	}
 	for range 11 {
-		r.Begin(t.Context(), "PRIVATE", nil, nil, true).Response(200)
+		r.Begin(t.Context(), "acct", nil, nil, true).Response(200)
 	}
 	files(t, r, 0)
 	a.Response(403)
@@ -90,11 +92,11 @@ func TestIncidentWindowAndPrivacy(t *testing.T) {
 	if err := json.Unmarshal(data, &got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Requests) != 10 || got.Account != fingerprint("PRIVATE") || got.Reason != "oauth_not_allowed_for_organization" {
+	if len(got.Requests) != 10 || got.Account != "acct" || got.Reason != "oauth_not_allowed_for_organization" {
 		t.Fatal(string(data))
 	}
 	for i, v := range got.Requests {
-		if v.Request != fmt.Sprintf("%08x", i+4) || v.CountTokens || v.Session != fingerprint("PRIVATE") || v.Body.Model != "claude-opus" || v.Body.Tools != 1 || v.Body.Messages != 2 || v.Body.Blocks["tool_use"] != 1 || !v.Body.Stream || (v.Status == 403) != (i == 9) {
+		if v.Request != fmt.Sprintf("%08x", i+4) || v.CountTokens || v.Todo != todoID || v.At.IsZero() || v.Body.Model != "claude-opus" || v.Body.Tools != 1 || v.Body.Messages != 2 || v.Body.Blocks["tool_use"] != 1 || !v.Body.Stream || (v.Status == 403) != (i == 9) {
 			t.Fatal(v)
 		}
 	}
@@ -208,6 +210,29 @@ func TestIncidentMalformedAndOversized(t *testing.T) {
 		got := summarize(b)
 		if got.Bytes != len(b) || got.Model != "other" || got.Blocks != nil {
 			t.Fatalf("unexpected summary: %+v", got)
+		}
+	}
+}
+
+func TestIncidentOrigin(t *testing.T) {
+	const msg, block = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+	for _, tc := range []struct {
+		session, origin string
+		want            [3]string
+	}{
+		{todoID, "", [3]string{todoID}},
+		{"", todoID + "/" + msg + "/" + block, [3]string{todoID, msg, block}},
+		{msg, todoID + "/" + msg + "/" + block, [3]string{todoID, msg, block}},
+		{"PRIVATE", "", [3]string{}},
+		{"", todoID + "/PRIVATE/" + block, [3]string{todoID, "", block}},
+		{todoID, "PRIVATE", [3]string{todoID}},
+		{todoID, "PRIVATE/" + msg + "/" + block, [3]string{todoID, msg, block}},
+	} {
+		h := http.Header{}
+		h.Set("X-Claude-Code-Session-Id", tc.session)
+		h.Set(OriginHeader, tc.origin)
+		if got := origin(h); got != tc.want {
+			t.Errorf("%+v: got %v", tc, got)
 		}
 	}
 }

@@ -3,7 +3,6 @@ package incident
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
 	"strings"
@@ -12,6 +11,7 @@ import (
 
 	"filippo.io/age"
 	"github.com/MoeForge/moego/ojson"
+	"github.com/google/uuid"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
 	log "github.com/sirupsen/logrus"
 )
@@ -28,14 +28,16 @@ type Recorder struct {
 type entry struct {
 	At          time.Time `json:"at"`
 	Request     string    `json:"request,omitempty"`
-	Session     string    `json:"session_hash,omitempty"`
+	Todo        string    `json:"todo_id,omitempty"`
+	Message     string    `json:"message_id,omitempty"`
+	Block       string    `json:"block_id,omitempty"`
 	Status      int       `json:"status,omitempty"`
 	CountTokens bool      `json:"count_tokens,omitempty"`
 	Body        summary   `json:"body"`
 }
 
 type report struct {
-	Account  string  `json:"account_hash"`
+	Account  string  `json:"account"`
 	Reason   string  `json:"reason"`
 	Requests []entry `json:"requests"`
 }
@@ -47,20 +49,37 @@ type Attempt struct {
 	window  []*entry
 }
 
-func fingerprint(value string) string {
-	if value == "" {
-		return ""
+// OriginHeader names the todo/message/block behind a background call. Unlike the
+// session header it does not take part in credential selection.
+const OriginHeader = "X-Todoforai-Origin"
+
+// origin returns the todo, message and block IDs of a request. Only canonical UUIDs
+// are kept, so a client cannot place free text in a report.
+func origin(headers http.Header) (ids [3]string) {
+	if parts := strings.Split(headers.Get(OriginHeader), "/"); len(parts) == len(ids) {
+		for i, part := range parts {
+			ids[i] = canonicalUUID(part)
+		}
 	}
-	sum := sha256.Sum256([]byte(value))
-	return hex.EncodeToString(sum[:16])
+	if ids[0] == "" {
+		ids[0] = canonicalUUID(headers.Get("X-Claude-Code-Session-Id"))
+	}
+	return ids
+}
+
+func canonicalUUID(s string) string {
+	if id, err := uuid.Parse(s); err == nil && len(s) == 36 {
+		return id.String()
+	}
+	return ""
 }
 
 func (r *Recorder) Begin(ctx context.Context, account string, headers http.Header, body []byte, countTokens bool) *Attempt {
 	if r == nil || r.recipient == nil || account == "" {
 		return nil
 	}
-	key := fingerprint(account)
-	e := &entry{Session: fingerprint(headers.Get("X-Claude-Code-Session-Id")), CountTokens: countTokens, Body: summarize(body)}
+	ids := origin(headers)
+	e := &entry{Todo: ids[0], Message: ids[1], Block: ids[2], CountTokens: countTokens, Body: summarize(body)}
 	if id := logging.ShortRequestID(logging.GetRequestID(ctx)); len(id) == 8 {
 		if _, err := hex.DecodeString(id); err == nil {
 			e.Request = strings.Clone(id)
@@ -69,7 +88,7 @@ func (r *Recorder) Begin(ctx context.Context, account string, headers http.Heade
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	e.At = time.Now().UTC()
-	prev := r.history[key]
+	prev := r.history[account]
 	if len(prev) == 10 {
 		prev = prev[1:]
 	}
@@ -77,8 +96,8 @@ func (r *Recorder) Begin(ctx context.Context, account string, headers http.Heade
 	window := make([]*entry, len(prev)+1)
 	copy(window, prev)
 	window[len(prev)] = e
-	r.history[key] = window
-	return &Attempt{r: r, account: key, window: window}
+	r.history[account] = window
+	return &Attempt{r: r, account: account, window: window}
 }
 
 // Response records the HTTP status even when decoding the error body fails.

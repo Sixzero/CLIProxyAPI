@@ -574,10 +574,14 @@ This is independent of request/error logging. It does not change routing or retr
 - Read authorized reports offline with `age -d -i /secure/identity.txt <file.age>`.
   JSON contains UTC timestamps, short proxy request IDs, HTTP status when known,
   token-count flag, model family, size, stream/token settings, and counts of messages,
-  tools and block types. Bodies over 8 MiB get size only. Account and incoming
-  Claude Code session IDs are represented by the first 16 bytes of SHA-256 (hex).
-  No prompt text, commands, tool arguments, response text or raw identifiers are retained
-  by the recorder. Reports identify an incident window, not the cause of enforcement.
+  tools and block types. Bodies over 8 MiB get size only. The account
+  is the raw auth ID (it contains the e-mail). `todo_id` comes from
+  `X-Claude-Code-Session-Id`, or with `message_id`/`block_id` from
+  `X-Todoforai-Origin: <todo>/<message>/<block>`, which the agent sends for background
+  calls; it is not forwarded upstream (unless a custom
+  header rule references it) and built-in session affinity ignores it. Non-UUID values are
+  dropped. No prompt text, commands, tool arguments or response text are retained;
+  look the conversation up by ID with `scripts/incident-conversations.ts` in the backend. Reports identify an incident window, not the cause of enforcement.
 - Cleanup runs at startup and every minute. Memory entries expire 24 h after dispatch;
   encrypted files expire 24 h after writing (a prior entry can thus be up to 48 h
   old at deletion). Keep the directory configured until
