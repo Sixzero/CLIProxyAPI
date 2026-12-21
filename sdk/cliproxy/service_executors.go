@@ -403,11 +403,11 @@ func (s *Service) registerExecutorForAuth(a *coreauth.Auth, forceReplace bool) {
 	case "claude":
 		if existing, found := s.ownedExecutor("claude"); found {
 			if previous, ok := existing.(*executor.ClaudeExecutor); ok {
-				s.registerExecutor(previous.WithConfig(cfg))
+				s.registerExecutor(previous.WithConfig(cfg).WithIncidents(s.incidents.Load()))
 				return
 			}
 		}
-		s.registerExecutor(executor.NewClaudeExecutor(cfg))
+		s.registerExecutor(executor.NewClaudeExecutor(cfg).WithIncidents(s.incidents.Load()))
 	case "kimi", "kimi-ai", "kimi.ai", "kimi.com":
 		s.registerExecutor(executor.NewKimiExecutor(cfg))
 	case "xai":

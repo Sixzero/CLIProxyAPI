@@ -556,3 +556,29 @@ on protocol `antigravity` that sets `generationConfig.thinkingConfig.thinkingLev
 `not-exist` on thinkingLevel/thinkingBudget is required: `default` checks the
 pre-thinking source payload, so without it the rule also overwrites an explicit
 `(low)`/`(xhigh)` suffix. Pinned by `antigravity_neon_default_level_fork_test.go`.
+
+### Claude incident recorder (opt-in)
+
+The Claude executor tracks the last ten upstream attempts per auth ID, including
+the trigger (messages, streams and token counts). Only a structured HTTP 403
+indicating suspension, account hold or organization OAuth denial writes a report.
+OAuth refresh failures (including 400 `account_on_hold`) are out of scope.
+This is independent of request/error logging. It does not change routing or retries.
+
+- Set `CLIPROXY_INCIDENT_DIR` to a dedicated absolute path on a private volume
+  (0700, outside logs/backups/web roots) and `CLIPROXY_INCIDENT_RECIPIENT` to
+  an **age X25519 public recipient** (`age1…`) before starting the service.
+  Generate the identity offline with `age-keygen`; keep the private key off the proxy.
+  Both unset is the default. Directory only runs cleanup without capture. Invalid
+  settings warn and disable the recorder and its cleanup, not the proxy.
+- Read authorized reports offline with `age -d -i /secure/identity.txt <file.age>`.
+  JSON contains UTC timestamps, short proxy request IDs, HTTP status when known,
+  token-count flag, model family, size, stream/token settings, and counts of messages,
+  tools and block types. Bodies over 8 MiB get size only. Account and incoming
+  Claude Code session IDs are represented by the first 16 bytes of SHA-256 (hex).
+  No prompt text, commands, tool arguments, response text or raw identifiers are retained
+  by the recorder. Reports identify an incident window, not the cause of enforcement.
+- Cleanup runs at startup and every minute. Memory entries expire 24 h after dispatch;
+  encrypted files expire 24 h after writing (a prior entry can thus be up to 48 h
+  old at deletion). Keep the directory configured until
+  cleanup completes. For expiry during downtime, use an external filesystem TTL.

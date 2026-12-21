@@ -14,6 +14,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/incident"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/kvstore"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
 	sigcompat "github.com/router-for-me/CLIProxyAPI/v8/internal/signature"
@@ -31,6 +32,7 @@ import (
 // in-memory thread alias state for OAuth continuations.
 // If api_key is unavailable on auth, it falls back to legacy via ClientAdapter.
 type ClaudeExecutor struct {
+	incidents               *incident.Recorder
 	cfg                     *config.Config
 	requestLogProvider      string
 	upstreamModelNormalizer func(string) string
@@ -530,6 +532,12 @@ func (e *ClaudeExecutor) prepareClaudeThreadBetas(ctx context.Context, request *
 // Like ForAPIKey, the copy shares pointer-owned stores and copies no mutexes.
 func (e ClaudeExecutor) WithConfig(cfg *config.Config) *ClaudeExecutor {
 	e.cfg = cfg
+	return &e
+}
+
+// WithIncidents shares the service's recorder across config reloads.
+func (e ClaudeExecutor) WithIncidents(r *incident.Recorder) *ClaudeExecutor {
+	e.incidents = r
 	return &e
 }
 

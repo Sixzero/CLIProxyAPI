@@ -9,6 +9,7 @@ import (
 
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/api"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/home"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/incident"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/redisqueue"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor"
@@ -54,6 +55,11 @@ func (s *Service) Run(ctx context.Context) error {
 		s.homeMu.Unlock()
 	}()
 
+	recorder, errRecorder := incident.StartFromEnv(ctx)
+	if errRecorder != nil {
+		log.Warn("Claude incident recording disabled: check directory and public recipient")
+	}
+	s.incidents.Store(recorder)
 	s.startModelCatalogUpdaters(ctx)
 
 	usage.StartDefault(ctx)
